@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Booking Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FullCalendar CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-indigo-50 to-purple-50 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="bg-green-900 text-white p-4 shadow-md sticky top-0 z-10">
+    <h1 class="text-3xl font-bold text-center">Serendib Zone - Bookings Calendar</h1>
+    <p class="text-grey-200 text-center mt-1">Manage all bookings in one place</p>
+  </header>
+
+  <!-- Main Content -->
+  <main class="p-4 max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+      
+      <!-- Info Cards -->
+      <div class="bg-white rounded-xl shadow p-4 flex flex-col items-center justify-center hover:shadow-lg transition">
+        <h2 class="text-xl font-semibold text-gray-700">Total Bookings</h2>
+        <p id="totalBookings" class="text-3xl font-bold text-indigo-600 mt-2">0</p>
+      </div>
+
+      <div class="bg-white rounded-xl shadow p-4 flex flex-col items-center justify-center hover:shadow-lg transition">
+        <h2 class="text-xl font-semibold text-gray-700">Today's Bookings</h2>
+        <p id="todayBookings" class="text-3xl font-bold text-purple-600 mt-2">0</p>
+      </div>
+
+      <div class="bg-white rounded-xl shadow p-4 flex flex-col items-center justify-center hover:shadow-lg transition">
+        <h2 class="text-xl font-semibold text-gray-700">Available Slots</h2>
+        <p id="availableSlots" class="text-3xl font-bold text-green-600 mt-2">0</p>
+      </div>
+
+    </div>
+
+    <!-- Calendar Card -->
+    <div class="bg-white rounded-2xl shadow p-4">
+      <div id="calendar"></div>
+    </div>
+  </main>
+
+  <!-- FullCalendar UMD Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    // Fetch bookings from backend
+    const res = await fetch("/admin/bookings");
+    const events = await res.json();
+
+    // Calculate statistics
+    const totalBookings = events.length;
+    const today = new Date().toISOString().split('T')[0];
+    const todayBookings = events.filter(e => e.start.startsWith(today)).length;
+    const availableSlots = 12 - todayBookings; // Example: 12 slots per day
+
+    document.getElementById("totalBookings").innerText = totalBookings;
+    document.getElementById("todayBookings").innerText = todayBookings;
+    document.getElementById("availableSlots").innerText = availableSlots;
+
+    // Initialize FullCalendar
+    const calendar = new FullCalendar.Calendar(document.getElementById("calendar"), {
+      initialView: "dayGridMonth",
+      headerToolbar: {
+        left: 'prev,next',
+        // center: 'title',
+        right: 'dayGridMonth,timeGridDay' //timeGridWeek
+      },
+      events: events,
+      eventColor: '#4F46E5',
+      eventTextColor: '#fff',
+      height: 'auto',
+      nowIndicator: false,
+      navLinks: false,
+      weekNumbers: false,
+      dayMaxEvents: true,
+      eventClick: function(info) {
+        alert(`Booking: ${info.event.title}\nStart: ${info.event.start.toLocaleString()}\nEnd: ${info.event.end.toLocaleString()}`);
+      }
+    });
+
+    calendar.render();
+  });
+  </script>
+
+</body>
+</html>

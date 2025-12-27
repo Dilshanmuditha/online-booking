@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Booking Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FullCalendar CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-indigo-50 to-purple-50 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="bg-indigo-700 text-white p-4 shadow-md sticky top-0 z-10">
+    <h1 class="text-3xl font-bold text-center">🎮 Entertainment Room Admin</h1>
+    <p class="text-indigo-200 text-center mt-1">Manage all bookings in one place</p>
+  </header>
+
+  <!-- Main Content -->
+  <main class="p-4 max-w-7xl mx-auto">
+    <!-- Calendar Card -->
+    <div class="bg-white rounded-2xl shadow p-4">
+      <div id="calendar"></div>
+    </div>
+  </main>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-20">
+    <div class="bg-white rounded-xl shadow-lg w-11/12 max-w-md p-6 relative">
+      <button id="closeModal" class="absolute top-2 right-2 text-gray-500 hover:text-gray-700">&times;</button>
+      <h2 class="text-xl font-bold text-gray-800 mb-2" id="modalTitle">Booking Details</h2>
+      <div class="space-y-2">
+        <p><strong>Name:</strong> <span id="modalName"></span></p>
+        <p><strong>Phone:</strong> <span id="modalPhone"></span></p>
+        <p><strong>Date:</strong> <span id="modalDate"></span></p>
+        <p><strong>Start:</strong> <span id="modalStart"></span></p>
+        <p><strong>End:</strong> <span id="modalEnd"></span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FullCalendar UMD Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    // Fetch bookings from backend
+    const res = await fetch("/admin/bookings");
+    const events = await res.json();
+
+    // Initialize FullCalendar
+    const calendar = new FullCalendar.Calendar(document.getElementById("calendar"), {
+      initialView: "dayGridMonth",
+      headerToolbar: {
+        left: 'prev,next today',
+        center: 'title',
+        right: 'dayGridMonth,timeGridWeek,timeGridDay'
+      },
+      events: events.map(e => ({
+        ...e,
+        title: e.customer_name, // Show customer name on calendar
+      })),
+      eventColor: '#4F46E5',
+      eventTextColor: '#fff',
+      height: 'auto',
+      nowIndicator: true,
+      navLinks: true,
+      weekNumbers: true,
+      dayMaxEvents: true,
+      eventClick: function(info) {
+        // Populate modal
+        document.getElementById("modalTitle").innerText = `Booking Details`;
+        document.getElementById("modalName").innerText = info.event.title;
+        document.getElementById("modalPhone").innerText = info.event.extendedProps.phone;
+        document.getElementById("modalDate").innerText = info.event.start.toLocaleDateString();
+        document.getElementById("modalStart").innerText = info.event.start.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        document.getElementById("modalEnd").innerText = info.event.end.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+        // Show modal
+        document.getElementById("modal").classList.remove("hidden");
+        document.getElementById("modal").classList.add("flex");
+      }
+    });
+
+    calendar.render();
+
+    // Close modal
+    document.getElementById("closeModal").addEventListener("click", () => {
+      document.getElementById("modal").classList.add("hidden");
+      document.getElementById("modal").classList.remove("flex");
+    });
+
+    // Close modal on clicking outside
+    document.getElementById("modal").addEventListener("click", (e) => {
+      if (e.target.id === "modal") {
+        document.getElementById("modal").classList.add("hidden");
+        document.getElementById("modal").classList.remove("flex");
+      }
+    });
+  });
+  </script>
+
+</body>
+</html>

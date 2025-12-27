@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Entertainment Room Booking</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+
+  <body
+    class="bg-gradient-to-br from-green-900 to-#655d25 min-h-screen flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-10">
+      <h1 class="text-2xl font-bold text-gray-800 text-center mb-2">
+        Serendib Zone - Entertainment Session Booking
+      </h1>
+      <p class="text-gray-500 text-center mb-6">Book your 1-hour slot easily</p>
+
+      <!-- Date -->
+      <label class="block text-sm font-medium text-gray-700 mb-1">
+        Select Date
+      </label>
+      <input
+        type="date"
+        id="date"
+        class="w-full border rounded-lg px-3 py-2 mb-4 focus:ring-2 focus:ring-green-500"
+        min=""
+      />
+
+      <!-- Slots -->
+      <div>
+        <p class="text-sm font-medium text-gray-700 mb-2">Available Slots</p>
+        <div id="slots" class="grid grid-cols-3 gap-2 mb-4"></div>
+      </div>
+
+      <!-- Name -->
+      <input
+        id="name"
+        placeholder="Your Name"
+        required
+        class="w-full border rounded-lg px-3 py-2 mb-3 focus:ring-2 focus:ring-green-500"
+      />
+
+      <!-- Phone -->
+      <input
+        id="phone"
+        placeholder="Phone Number"
+        required
+        class="w-full border rounded-lg px-3 py-2 mb-4 focus:ring-2 focus:ring-green-500"
+      />
+
+      <!-- NIC -->
+      <input
+        id="nic"
+        placeholder="NIC or Driving License"
+        required
+        class="w-full border rounded-lg px-3 py-2 mb-4 focus:ring-2 focus:ring-green-500"
+      />
+
+      <!-- Message -->
+      <p id="message" class="text-center text-sm mt-4"></p>
+      
+      <!-- Button -->
+      <button
+        onclick="bookSlot()"
+        class="w-full bg-green-800 hover:bg-green-700 text-white py-2 rounded-lg font-semibold transition"
+      >
+        Book Now
+      </button>
+
+      <p id="copyright" class="text-center text-sm mt-4 text-gray-500">
+        © 2025 Developed by Dilshan. All rights reserved.
+      </p>
+    </div>
+
+    <script>
+      let selectedSlot = null;
+
+      const dateInput = document.getElementById("date");
+      const slotsDiv = document.getElementById("slots");
+      const message = document.getElementById("message");
+
+      /* ✅ SET TODAY AS DEFAULT */
+      const today = new Date().toISOString().split("T")[0];
+      dateInput.value = today;
+
+      dateInput.min = today;
+
+      /* ✅ LOAD SLOTS FOR TODAY */
+      loadSlots();
+
+      dateInput.addEventListener("change", loadSlots);
+
+      async function loadSlots() {
+        selectedSlot = null;
+        slotsDiv.innerHTML = "Loading...";
+
+        const date = dateInput.value;
+        if (!date) return;
+
+        const res = await fetch(`/slots?date=${date}`);
+        const slots = await res.json();
+
+        slotsDiv.innerHTML = "";
+
+        if (slots.length === 0) {
+          slotsDiv.innerHTML = `<p class="text-gray-500 col-span-3 text-center">No slots available</p>`;
+          return;
+        }
+
+        slots.forEach((slot) => {
+          const btn = document.createElement("button");
+          btn.innerText = slot.slice(0, 5);
+          btn.className =
+            "border rounded-lg py-2 text-sm hover:bg-green-100 transition";
+
+          btn.onclick = () => {
+            document
+              .querySelectorAll("#slots button")
+              .forEach((b) =>
+                b.classList.remove("bg-green-600", "text-black")
+              );
+            btn.classList.add("bg-green-600", "text-black");
+            selectedSlot = slot;
+          };
+
+          slotsDiv.appendChild(btn);
+        });
+      }
+
+      window.bookSlot = async function () {
+        message.innerText = "";
+
+        if (!selectedSlot) {
+          message.innerText = " Please select a slot";
+          message.className = "text-red-500";
+          return;
+        }
+
+        const payload = {
+          customer_name: document.getElementById("name").value,
+          phone: document.getElementById("phone").value,
+          nic: document.getElementById("nic").value,
+          date: dateInput.value,
+          start_time: selectedSlot,
+        };
+
+        if (!payload.customer_name || !payload.phone || !payload.date || !payload.nic || !payload.start_time) {
+          message.innerText = " All fields are required!";
+          message.className = "text-red-500";
+          return;
+        }
+
+        const res = await fetch("/book", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (res.ok) {
+          message.innerText = "✅ Booking successful!";
+          message.className = "text-green-600";
+          loadSlots();
+        } else {
+          message.innerText = "❌ Slot already booked";
+          message.className = "text-red-500";
+        }
+      };
+    </script>
+  </body>
+</html>
